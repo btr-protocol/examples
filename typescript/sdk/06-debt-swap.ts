@@ -15,7 +15,8 @@
  *
  * WHAT IT IS NOT: A TRADE. RESERVES DO NOT MOVE. Only the liability side of two legs changes.
  * Consequences you have to encode for:
- *   - both legs need `LIABILITY_SWAP_ENABLED_BIT` (bit 5) in `getRiskFlags`
+ *   - both legs need `LIABILITY_SWAP_ENABLED_BIT` (bit 5) in `getRiskFlags`, read in the v12
+ *     numbering `riskFlags` returns (a storageVersion 14 pool is folded to it)
  *   - it settles at the pool-wide solvency C (`poolSolvencyWad`), the rate a deposit mints at:
  *     the FACE crosses at the two legs' mark ratio less the swap spread, and there is no per-leg
  *     haircut. What a share of a leg is WORTH on exit is `face * min(coverage(leg), C)`, so the
@@ -38,8 +39,40 @@ import { account, armed, call, provider, send } from '../src/sdk-wallet.ts';
 import { lpBalance } from './04-deposit.ts';
 import { flowCooldownSecs } from './05-withdraw.ts';
 
-export const riskFlags = (p: Address, tk: Address) =>
-  withRetry(() => readContract<bigint>(provider, p, POOL_ABI, 'getRiskFlags', [tk])).then(Number);
+/** The v14 generation reads, not on `@btr-protocol/sdk/pool`'s POOL_ABI at this pin. */
+const GATE_ABI = [
+  { type: 'function', name: 'storageVersion', stateMutability: 'view', inputs: [], outputs: [{ type: 'uint256' }] },
+  { type: 'function', name: 'swapGated', stateMutability: 'view', inputs: [], outputs: [{ type: 'bool' }] },
+  { type: 'function', name: 'depositGated', stateMutability: 'view', inputs: [], outputs: [{ type: 'bool' }] },
+] as const;
+
+/**
+ * INLINE FOLD, to be replaced: switch to `canonicalFlags` from `@btr-protocol/sdk/pool` once that
+ * ships (the front's `canonicalFlags` is the same semantics). v14 keeps the v13 `Asset.flags`
+ * numbering (SWAP 1 << 1, DEPEG 0x1e00 >> 9, ...) and moves SWAP_GATED / DEPOSIT_GATED pool-wide.
+ * This folds to the v12 numbering the constants above are written in (back `v12_of_v13`).
+ */
+export function v12Flags(f: number, gates: { swapGated: boolean; depositGated: boolean }): number {
+  const b = (n: number) => (f >> n) & 1;
+  const depeg = (f & 0x1e00) >> 9;
+  return (
+    (f & 1) | (b(1) << 4) | (b(1) << 5) | (b(2) << 6) | (b(3) << 11) | (b(4) << 2) | (b(5) << 3) |
+    (b(6) << 8) | (b(7) << 7) | (b(8) << 1) | (depeg << 12) |
+    ((gates.swapGated ? 1 : 0) << 10) | ((gates.depositGated ? 1 : 0) << 9)
+  );
+}
+
+/** `getRiskFlags` as a v12-numbered word. */
+export async function riskFlags(p: Address, tk: Address): Promise<number> {
+  const raw = Number(await withRetry(() => readContract<bigint>(provider, p, POOL_ABI, 'getRiskFlags', [tk])));
+  const version = await withRetry(() => readContract<bigint>(provider, p, GATE_ABI, 'storageVersion', []));
+  if (version !== 14n) return raw;
+  const [swapGated, depositGated] = await Promise.all([
+    withRetry(() => readContract<boolean>(provider, p, GATE_ABI, 'swapGated', [])),
+    withRetry(() => readContract<boolean>(provider, p, GATE_ABI, 'depositGated', [])),
+  ]);
+  return v12Flags(raw, { swapGated, depositGated });
+}
 
 /** Check the gate BEFORE building the call: the revert does not say which leg was the problem. */
 export async function assertLegsEnabled(p: Address, tokenIn: Address, tokenOut: Address) {

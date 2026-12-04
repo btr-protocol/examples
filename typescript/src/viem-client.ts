@@ -54,6 +54,9 @@ export const POOL_ABI = parseAbi([
   'function getRiskFlags(address tk) view returns (uint16)',
   'function baseToken() view returns (address)',
   'function flowCooldownSecs() view returns (uint16)',
+  'function storageVersion() view returns (uint256)',
+  'function swapGated() view returns (bool)',
+  'function depositGated() view returns (bool)',
 ]);
 
 export const ROUTER_ABI = parseAbi([
