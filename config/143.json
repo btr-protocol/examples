@@ -2,15 +2,15 @@
   "name": "Monad mainnet",
   "chainId": 143,
   "rpcUrls": [
-    "https://gm.monad.at.htw.tech",
     "https://monad-mainnet.rpc.sentio.xyz",
+    "https://monad.drpc.org",
     "https://rpc.sentio.xyz/monad-mainnet"
   ],
   "nativeSymbol": "MON",
-  "manifestHash": "0x67d06fbb2c231add66588a2c8779e2344a6d6b71971b156056cbcd7f32685202",
+  "manifestHash": "0xe5ec7f8b9fc867e074942564da884e8d907bf5b3d73d354c59c356ac85c30bba",
   "contracts": {
-    "poolFactory": "0xbbbbbbbbbd5e955E20F323cA1F95f8191fD0E0BF",
-    "router": "0xbbbbbbbbb9687Ae7E49AE486e2e5C6408d2AA7fe"
+    "poolFactory": "0xbbbbbbb16b9B5Fa94AD8CD35e696bEA55DB9C8B0",
+    "router": "0xbbbbbbb17647a22D61E49d62a95445B1284b1296"
   },
   "baseToken": "USDC",
   "tokens": {
@@ -43,29 +43,78 @@
       "address": "0x01bFF41798a0BcF287b996046Ca68b395DbC1071",
       "decimals": 6,
       "class": "volatile"
+    },
+    "MUSD": {
+      "address": "0xacA92E438df0B2401fF60dA7E4337B687a2435DA",
+      "decimals": 6,
+      "class": "stable"
+    },
+    "AUSD": {
+      "address": "0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a",
+      "decimals": 6,
+      "class": "stable"
+    },
+    "GHO": {
+      "address": "0xfc421aD3C883Bf9E7C4f42dE845C4e4405799e73",
+      "decimals": 18,
+      "class": "stable"
+    },
+    "USDT0": {
+      "address": "0xe7cd86e13AC4309349F30B3435a9d337750fC82D",
+      "decimals": 6,
+      "class": "stable"
+    },
+    "USDE": {
+      "address": "0x5d3a1Ff2b6BAb83b63cd9AD0787074081a52ef34",
+      "decimals": 18,
+      "class": "stable"
+    },
+    "SYRUPUSDC": {
+      "address": "0xaB6e5a0C3799d020c790D34F7B2C02639e238AF7",
+      "decimals": 6,
+      "class": "stable"
+    },
+    "USDAT": {
+      "address": "0x0Bb150DFa86EA5d7742F07FEfCD8E8edA81D64eF",
+      "decimals": 6,
+      "class": "stable"
     }
   },
   "feeds": {
     "USDC": "0x0000000000000000000000000000000000000000000000000648453138900000",
     "WMON": "0x000000000000000000000000000000000000000000000000065b056484500000",
-    "CBBTC": "0x000000000000000000000000000000000000000000000000060a8d6484500000",
+    "CBBTC": "0x000000000000000000000000000000000000000000000000060f3d6484500000",
     "WBTC": "0x000000000000000000000000000000000000000000000000064b016484500000",
     "WETH": "0x0000000000000000000000000000000000000000000000000616a96484500000",
-    "XAUT0": "0x000000000000000000000000000000000000000000000000064ee96484500000"
+    "XAUT0": "0x000000000000000000000000000000000000000000000000064ee96484500000",
+    "MUSD": "0x000000000000000000000000000000000000000000000000065e256484500000",
+    "AUSD": "0x0000000000000000000000000000000000000000000000000601f56484500000",
+    "GHO": "0x0000000000000000000000000000000000000000000000000600c96484500000",
+    "USDT0": "0x0000000000000000000000000000000000000000000000000644c16484500000",
+    "USDE": "0x0000000000000000000000000000000000000000000000000615196484500000",
+    "SYRUPUSDC": "0x000000000000000000000000000000000000000000000000065b696484500000",
+    "USDAT": "0x000000000000000000000000000000000000000000000000065fb56484500000"
   },
   "calendars": {
     "usEquity": []
   },
   "pools": {
     "core": {
-      "address": "0xbbbbbbb04f5b762A4CdD1d89E341e2537e3267e4",
+      "address": "0xbbbbbbbd7060b1CED79c381eAD40d73FcB9Ae0C6",
       "assets": [
         "USDC",
+        "MUSD",
+        "AUSD",
+        "GHO",
+        "USDT0",
         "WMON",
         "CBBTC",
         "WBTC",
         "WETH",
-        "XAUT0"
+        "XAUT0",
+        "USDE",
+        "SYRUPUSDC",
+        "USDAT"
       ]
     }
   }

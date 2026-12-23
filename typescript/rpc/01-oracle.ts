@@ -32,11 +32,11 @@ export interface Feed {
   sourceTsMs: number | bigint;
 }
 
-/** One tier from the PoolFactory: 1 = primary, 2 = reference. */
-export const getFeed = (oracle: Hex, id: Hex, tier: 1 | 2 = 1) =>
+/** One feed, read from the PoolFactory. */
+export const getFeed = (oracle: Hex, id: Hex) =>
   withRetry(() =>
     publicClient.readContract({
-      address: oracle, abi: ORACLE_ABI, functionName: 'feedOf', args: [id, BigInt(tier)],
+      address: oracle, abi: ORACLE_ABI, functionName: 'getFeed', args: [id],
     }),
   ) as Promise<Feed>;
 
@@ -65,21 +65,6 @@ export function gate(f: Feed, id: Hex, maxAgeSecs = 600, maxConfidenceBps = 100,
   if (age > maxAgeSecs || age > f.ttlSecs) throw new FeedRejected(`feed ${id} is ${age}s old`);
   if (f.confidenceBps > maxConfidenceBps) throw new FeedRejected(`feed ${id} confidence too wide`);
   return { mark1e18: f.mark1e18, ageSecs: age, sigmaPbps: f.sigmaPbps };
-}
-
-/** Read both tiers (`feedOf(id, 1)` and `feedOf(id, 2)`) and require agreement. Returns the PRIMARY mark, never an average. */
-export async function readAgreedMark(id: Hex, maxDivergenceBps = 100) {
-  const [p, r] = await Promise.all([
-    getFeed(config.contracts.poolFactory, id, 1),
-    getFeed(config.contracts.poolFactory, id, 2),
-  ]);
-  const a = gate(p, id);
-  const b = gate(r, id);
-  const hi = a.mark1e18 > b.mark1e18 ? a.mark1e18 : b.mark1e18;
-  const lo = a.mark1e18 > b.mark1e18 ? b.mark1e18 : a.mark1e18;
-  const divergenceBps = Number(((hi - lo) * 10_000n) / b.mark1e18);
-  if (divergenceBps > maxDivergenceBps) throw new FeedRejected(`tiers disagree by ${divergenceBps}bps`);
-  return { ...a, referenceMark1e18: b.mark1e18, divergenceBps };
 }
 
 /**
@@ -114,10 +99,10 @@ if (import.meta.main) {
       `${s.padEnd(6)} ${st.verdict.padEnd(8)} ttl=${String(st.ttlSecs).padStart(4)}s` +
       ` age=${String(st.ageSecs).padStart(6)}s page=${st.page ? 'YES' : 'no '}`;
     try {
-      const m = await readAgreedMark(id);
+      const m = gate(raw, id);
       console.log(
         `${head}  mark=${fmt(m.mark1e18).padStart(22)}` +
-          `  sigma=${m.sigmaPbps}pbps  conf=${raw.confidenceBps}bps  tierDiff=${m.divergenceBps}bps`,
+          `  sigma=${m.sigmaPbps}pbps  conf=${raw.confidenceBps}bps`,
       );
     } catch (e) {
       console.log(`${head}  REJECTED: ${(e as Error).message}`);

@@ -5,7 +5,7 @@
  * equities has nothing to run for those tests. They SKIP, and the reason is in the test name.
  */
 import { test } from 'bun:test';
-import { DEPOSIT_GATED_BIT, SWAP_GATED_BIT } from '@btr-protocol/sdk/abis';
+import { DEPOSIT_GATED_BIT, HALT_BIT, SWAP_GATED_BIT } from '@btr-protocol/sdk/abis';
 import { base, config, feedId, unitsWorth, type Address, type Leg } from '../src/config.ts';
 import { getFeed } from '../rpc/01-oracle.ts';
 import { riskFlags } from '../rpc/06-debt-swap.ts';
@@ -27,8 +27,8 @@ const gateCache = new Map<string, Promise<string | undefined>>();
 
 /**
  * Why an UNLISTED caller cannot use `leg`, or undefined when it can. A leg can be gated for
- * swaps (SWAP_GATED) or for deposits (DEPOSIT_GATED): an allowlist the example account is not
- * on, so every state-changing test against it would revert for a reason unrelated to the code.
+ * swaps (SWAP_GATED) or for deposits (DEPOSIT_GATED), an allowlist the example account is not on,
+ * or halted, so every state-changing test against it would revert for a reason unrelated to the code.
  */
 export function gatedFor(kind: 'swap' | 'deposit', leg: Leg): Promise<string | undefined> {
   const bit = kind === 'swap' ? SWAP_GATED_BIT : DEPOSIT_GATED_BIT;
@@ -39,7 +39,9 @@ export function gatedFor(kind: 'swap' | 'deposit', leg: Leg): Promise<string | u
       key,
       (async () => {
         for (const [symbol, tk] of tokens) {
-          if ((await riskFlags(leg.pool, tk)) & bit) return `${kind}s on ${symbol} in ${leg.poolName} need an allowlisted caller`;
+          const flags = await riskFlags(leg.pool, tk);
+          if (flags & HALT_BIT) return `${symbol} in ${leg.poolName} is halted`;
+          if (flags & bit) return `${kind}s on ${symbol} in ${leg.poolName} need an allowlisted caller`;
         }
         return undefined;
       })(),

@@ -45,7 +45,7 @@ export interface BtrConfig {
   nativeSymbol: string;
   manifestHash: Hex;
   contracts: {
-    /** Also the oracle: `feedOf(feedId, 1)` is the primary tier, `feedOf(feedId, 2)` the reference. */
+    /** Also the oracle: `getFeed(feedId)`. */
     poolFactory: Address;
     router: Address;
     faucet?: Address;
