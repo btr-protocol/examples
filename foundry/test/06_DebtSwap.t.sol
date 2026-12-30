@@ -18,7 +18,7 @@ import {IERC20, IPool} from "../src/interfaces/IBTR.sol";
  * liability side of two legs changes. That is why it is cheap, why it is exempt from the
  * protocol fee, and why it is gated differently:
  *
- *   - both legs need `LIABILITY_SWAP_ENABLED_BIT` (bit 5) in `getRiskFlags`
+ *   - both legs need `LIABILITY_SWAP_ENABLED_BIT` in `BTRForkTest.riskFlags`
  *   - it settles at the pool-wide solvency C (`poolSolvencyWad`), the rate a deposit mints at:
  *     the FACE crosses at the two legs' mark ratio less the swap spread, and there is no per-leg
  *     haircut. What a share of a leg is WORTH on exit is `face * min(coverage(leg), C)`, so the
@@ -34,9 +34,6 @@ import {IERC20, IPool} from "../src/interfaces/IBTR.sol";
  * Run: forge test --match-path 'test/06_*' -vv
  */
 contract DebtSwapTest is BTRForkTest {
-  /// @dev PoolConstantsLib.LIABILITY_SWAP_ENABLED_BIT, bit 5 of `getRiskFlags`.
-  uint16 constant LIABILITY_SWAP_ENABLED_BIT = 1 << 5;
-
   /// @dev The pair of legs the tests re-denominate between, or skip. Depositing is how a test gets
   ///      shares, so a deposit-gated source leg skips too.
   function _pair() internal returns (Leg memory a, Leg memory b) {
@@ -68,8 +65,8 @@ contract DebtSwapTest is BTRForkTest {
   function test_bothLegsAreEnabled() public {
     (Leg memory a, Leg memory b, bool ok) = demoPair();
     skipUnless(ok, "no pool holds two non-base legs");
-    assertTrue(a.pool.getRiskFlags(a.token) & LIABILITY_SWAP_ENABLED_BIT != 0, string.concat(a.sym, " leg not enabled"));
-    assertTrue(a.pool.getRiskFlags(b.token) & LIABILITY_SWAP_ENABLED_BIT != 0, string.concat(b.sym, " leg not enabled"));
+    assertTrue(riskFlags(a.pool, a.token) & LIABILITY_SWAP_ENABLED_BIT != 0, string.concat(a.sym, " leg not enabled"));
+    assertTrue(riskFlags(a.pool, b.token) & LIABILITY_SWAP_ENABLED_BIT != 0, string.concat(b.sym, " leg not enabled"));
   }
 
   function test_swapLiabilityMovesTheClaimNotTheReserves() public {

@@ -44,7 +44,7 @@ harness. There is no default chain: `BTR_CHAIN_ID` is required.
 | Chain | `BTR_CHAIN_ID` | Pools | What runs |
 |---|---|---|---|
 | Arc testnet | `5042002` | `stableCore`, `cryptoCore` | stable, volatile and one FX leg; swaps, router, deposit, withdraw and debt swap on the fork. No equity pool is deployed, so the equity tests skip |
-| Monad | `143` | `core` | quotes, feeds and the router wiring read live. Swaps and deposits are gated to an allowlist, so the state-changing tests skip; the second pool the multi-pool route needs does not exist either |
+| Monad | `143` | `core` | quotes, feeds and the router wiring read live. The state-changing tests skip while a leg is halted or gated to an allowlist; the second pool the multi-pool route needs does not exist either |
 
 The config is generated from the [dex-evm](https://github.com/btr-protocol/dex-evm) deployment
 records (`<chainId>.deploy.json`, `<chainId>.pools.json`, `<slug>.manifest.json`, `chains.json`).
@@ -68,7 +68,7 @@ git clone --recurse-submodules https://github.com/btr-protocol/examples
 cd examples/typescript && bun install
 ```
 
-`bun install` runs the sdk `postinstall`, which generates the Pool and Admin ABIs from the pinned snapshot and fetches them from `api.btr.markets/v1/abis` when the snapshot misses; each ABI is content-pinned. Offline, set `BTR_ABI_ALLOW_STALE=1` to use the vendored fallback.
+`bun install` ends with this package's `postinstall`, which generates the Pool and Admin ABIs from the pinned snapshot and fetches them from `api.btr.markets/v1/abis` when the snapshot misses; each ABI is content-pinned. Offline, set `BTR_ABI_ALLOW_STALE=1` to use the vendored fallback.
 
 ## Run everything
 
@@ -157,9 +157,8 @@ tuple and the nested `Part[]`/`Hop[]` encoding are yours to get right.
 1. **Zero is not a price.** `mark1e18 == 0` is the STALE sentinel a feed carries before its first
    accepted push. An unconfigured feed id does not return zero, it reverts `FeedNotFound`.
 2. **Freshness is age against `ttlSecs`.** The pools revert `StaleData` once `now - updatedAtSecs`
-   exceeds the feed's own `ttlSecs`. The oracle is the PoolFactory: `feedOf(feedId, 1)` is the
-   primary tier, `feedOf(feedId, 2)` the reference tier, and both carry their own `ttlSecs`. Apply
-   the same bound yourself, tighter if your risk appetite is, or you price off a mark the pools
+   exceeds the feed's own `ttlSecs`. The oracle is the PoolFactory: `getFeed(feedId)`. Apply the
+   same bound yourself, tighter if your risk appetite is, or you price off a mark the pools
    would refuse.
 3. **The pool pulls with `transferFrom(msg.sender)`.** So an approval is mandatory, and Multicall3
    cannot swap: under Multicall3 the `msg.sender` the pool sees is the multicall contract.

@@ -26,7 +26,7 @@ import {IERC20, IOracle, IPool, IRouter} from "../src/interfaces/IBTR.sol";
  * with no FX pool, no equities, or only one pool SKIPS those tests with the reason shown.
  */
 abstract contract BTRForkTest is Test {
-  /// @dev The PoolFactory: it serves both feed tiers (`feedOf(feedId, 1|2)`).
+  /// @dev The PoolFactory: it serves the feeds (`getFeed(feedId)`).
   IOracle internal oracle;
   IRouter internal router;
 
@@ -42,7 +42,9 @@ abstract contract BTRForkTest is Test {
     address token;
   }
 
-  /// @dev Bits of `getRiskFlags`: a leg with either set needs an allowlisted caller.
+  /// @dev Bits of `riskFlags`. Halted: no swap or deposit. Gated: only an allowlisted caller.
+  uint16 internal constant HALT_BIT = 1;
+  uint16 internal constant LIABILITY_SWAP_ENABLED_BIT = 1 << 5;
   uint16 internal constant DEPOSIT_GATED_BIT = 1 << 9;
   uint16 internal constant SWAP_GATED_BIT = 1 << 10;
 
@@ -209,17 +211,26 @@ abstract contract BTRForkTest is Test {
     return (a, a2, b, false);
   }
 
-  /// @dev Whether `bit` is set on `t`'s leg of `p`: gated legs need an allowlisted caller, which
-  ///      the throwaway `alice` is not.
+  /// @dev `getRiskFlags` in one numbering for every layout: storage version 14 enables both swaps
+  ///      with bit 1 and gates the whole pool.
+  function riskFlags(IPool p, address t) internal view returns (uint16 f) {
+    f = p.getRiskFlags(t);
+    if (p.storageVersion() != 14) return f;
+    f = (f & HALT_BIT) | (f & 2 != 0 ? LIABILITY_SWAP_ENABLED_BIT : 0);
+    if (p.swapGated()) f |= SWAP_GATED_BIT;
+    if (p.depositGated()) f |= DEPOSIT_GATED_BIT;
+  }
+
+  /// @dev Whether the throwaway `alice` is refused on `t`'s leg of `p`: halted, or gated by `bit`.
   function gated(IPool p, address t, uint16 bit) internal view returns (bool) {
-    return p.getRiskFlags(t) & bit != 0;
+    return riskFlags(p, t) & (bit | HALT_BIT) != 0;
   }
 
   /// @dev Skip unless an unlisted caller can swap `base` <-> `l.token` on `l.pool`.
   function skipIfSwapGated(Leg memory l) internal {
     skipUnless(
       !gated(l.pool, base, SWAP_GATED_BIT) && !gated(l.pool, l.token, SWAP_GATED_BIT),
-      string.concat("swaps on ", l.sym, " in ", l.poolName, " need an allowlisted caller")
+      string.concat("swaps on ", l.sym, " in ", l.poolName, " are halted or need an allowlisted caller")
     );
   }
 
@@ -227,7 +238,7 @@ abstract contract BTRForkTest is Test {
   function skipIfDepositGated(Leg memory l) internal {
     skipUnless(
       !gated(l.pool, l.token, DEPOSIT_GATED_BIT),
-      string.concat("deposits to ", l.sym, " in ", l.poolName, " need an allowlisted caller")
+      string.concat("deposits to ", l.sym, " in ", l.poolName, " are halted or need an allowlisted caller")
     );
   }
 

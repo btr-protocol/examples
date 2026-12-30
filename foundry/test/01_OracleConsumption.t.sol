@@ -19,16 +19,16 @@ contract OracleConsumptionTest is BTRForkTest {
 
   function setUp() public override {
     super.setUp();
-    // 600s max age, 100bps max confidence interval, 100bps max disagreement between tiers.
+    // 600s max age, 100bps max confidence interval.
     //
-    // 600s is the longest ttl of the volatile feeds, i.e. the PROTOCOL's own bound for the feeds
-    // these tests read. A real integration should pick something tighter than the protocol bound,
+    // 600s is no tighter than the ttl of any volatile feed, i.e. the PROTOCOL's own bound rules for
+    // the feeds these tests read. A real integration should pick something tighter than the protocol bound,
     // because ttl is the outer limit rather than your risk appetite. It is deliberately not
     // tightened here: pushes are edge triggered, so a 120s bound makes this test fail on a quiet
     // market rather than on a bug, and a test that red-flags a healthy chain teaches you to
     // ignore it. Stable and FX feeds carry a longer ttl and sit idle longer, so they are read
     // with their own bound, not this one.
-    consumer = new OracleConsumer(address(oracle), 600, 100, 100);
+    consumer = new OracleConsumer(address(oracle), 600, 100);
   }
 
   /// @dev A feed that trades continuously, for the tests that read one: the first volatile leg.
@@ -81,18 +81,6 @@ contract OracleConsumptionTest is BTRForkTest {
     emit log_named_decimal_uint(string.concat("gated ", sym, " mark"), mark, 18);
   }
 
-  /// Both tiers, required to agree. Tier 2 of `feedOf` is an independent second push.
-  function test_twoTierAgreement() public {
-    (, bytes32 id) = _feed();
-    uint256 agreed = consumer.readAgreedMark(id);
-    uint256 p = oracle.feedOf(id, 1).mark1e18;
-    uint256 r = oracle.feedOf(id, 2).mark1e18;
-    assertEq(agreed, p, "readAgreedMark returns the primary, never an average");
-    emit log_named_decimal_uint("primary  ", p, 18);
-    emit log_named_decimal_uint("reference", r, 18);
-    emit log_named_uint("divergence (bps)", (p > r ? p - r : r - p) * 10_000 / r);
-  }
-
   /// Freshness must fail closed. Warping past the bound is the only honest way to prove it: a
   /// consumer that never sees a stale feed in test has never had its gate exercised.
   function test_staleFeedReverts() public {
@@ -110,7 +98,7 @@ contract OracleConsumptionTest is BTRForkTest {
     IOracle.FeedData memory f = oracle.getFeed(id);
     f.flags = f.flags | 1;
     vm.mockCall(
-      address(oracle), abi.encodeWithSelector(IOracle.feedOf.selector, id, 1), abi.encode(f)
+      address(oracle), abi.encodeWithSelector(IOracle.getFeed.selector, id), abi.encode(f)
     );
     vm.expectRevert(abi.encodeWithSelector(OracleConsumer.PausedFeed.selector, id));
     consumer.readMark(id);
@@ -133,7 +121,7 @@ contract OracleConsumptionTest is BTRForkTest {
     IOracle.FeedData memory f = oracle.getFeed(id);
     f.mark1e18 = 0; // the sentinel a dark lane carries
     vm.mockCall(
-      address(oracle), abi.encodeWithSelector(IOracle.feedOf.selector, id, 1), abi.encode(f)
+      address(oracle), abi.encodeWithSelector(IOracle.getFeed.selector, id), abi.encode(f)
     );
     vm.expectRevert(abi.encodeWithSelector(OracleConsumer.NoMark.selector, id));
     consumer.readMark(id);
@@ -162,17 +150,16 @@ contract OracleConsumptionTest is BTRForkTest {
     }
   }
 
-  /// TTL IS PER RISK CLASS, and hardcoding one bound for the whole feed set is how an integrator
+  /// TTL IS PER FEED, and hardcoding one bound for the whole feed set is how an integrator
   /// either rejects a healthy long-window feed or accepts a stale short one. Stables and FX carry
-  /// the longer window; the volatile legs share the shorter one.
+  /// a longer window than every volatile leg.
   function test_ttlDiffersByAssetClass() public {
-    (Leg memory v, bool ok) = firstLeg("volatile");
-    skipUnless(ok, "no pool holds a volatile leg");
-    uint256 shortTtl = oracle.getFeed(feedId(v.sym)).ttlSecs;
-
     Leg[] memory vols = legsOf("volatile");
+    skipUnless(vols.length != 0, "no pool holds a volatile leg");
+    uint256 shortTtl; // the longest of the volatile windows
     for (uint256 i; i < vols.length; ++i) {
-      assertEq(oracle.getFeed(feedId(vols[i].sym)).ttlSecs, shortTtl, "volatile legs share a class");
+      uint256 ttl = oracle.getFeed(feedId(vols[i].sym)).ttlSecs;
+      if (ttl > shortTtl) shortTtl = ttl;
     }
     assertGt(oracle.getFeed(feedId(baseSym)).ttlSecs, shortTtl, "the base must carry the longer window");
 

@@ -27,13 +27,11 @@ import {
 export interface Gate {
   maxAgeSecs: number;
   maxConfidenceBps: number;
-  maxTierDivergenceBps: number;
 }
 
 export const DEFAULT_GATE: Gate = {
   maxAgeSecs: 600,
   maxConfidenceBps: 100,
-  maxTierDivergenceBps: 100,
 };
 
 export class FeedRejected extends Error {}
@@ -41,12 +39,12 @@ export class FeedRejected extends Error {}
 const provider = createHttpProvider(rpcUrl);
 
 /**
- * Raw read of one tier from the PoolFactory: 1 = primary, 2 = reference. Note the bigint fields:
- * the SDK does not narrow them, and neither should you.
+ * Raw read of one feed from the PoolFactory. Note the bigint fields: the SDK does not narrow them,
+ * and neither should you.
  */
-export async function getFeed(oracle: Address, id: Hex, tier: 1 | 2 = 1): Promise<FeedData> {
+export async function getFeed(oracle: Address, id: Hex): Promise<FeedData> {
   return withRetry(() =>
-    readContract<FeedData>(provider, oracle, POOL_FACTORY_ABI, 'feedOf', [id, BigInt(tier)]),
+    readContract<FeedData>(provider, oracle, POOL_FACTORY_ABI, 'getFeed', [id]),
   );
 }
 
@@ -77,29 +75,6 @@ export function gate(f: FeedData, id: Hex, g: Gate = DEFAULT_GATE, nowSecs = Dat
     throw new FeedRejected(`feed ${id} confidence ${f.confidenceBps}bps exceeds ${g.maxConfidenceBps}`);
   }
   return { mark1e18: f.mark1e18, ageSecs: age, sigmaPbps: Number(f.sigmaPbps) };
-}
-
-/**
- * Read BOTH tiers and require agreement. The reference tier is an independently pushed second
- * opinion; requiring the two to agree turns a single wedged or compromised relay from a loss into
- * a rejection. It returns the PRIMARY mark, never an average: averaging hides the disagreement
- * that was the entire reason to read twice.
- */
-export async function readAgreedMark(id: Hex, g: Gate = DEFAULT_GATE) {
-  const [p, r] = await Promise.all([
-    getFeed(config.contracts.poolFactory, id, 1),
-    getFeed(config.contracts.poolFactory, id, 2),
-  ]);
-  const primary = gate(p, id, g);
-  const reference = gate(r, id, g);
-
-  const hi = primary.mark1e18 > reference.mark1e18 ? primary.mark1e18 : reference.mark1e18;
-  const lo = primary.mark1e18 > reference.mark1e18 ? reference.mark1e18 : primary.mark1e18;
-  const divergenceBps = Number(((hi - lo) * 10_000n) / reference.mark1e18);
-  if (divergenceBps > g.maxTierDivergenceBps) {
-    throw new FeedRejected(`tiers disagree by ${divergenceBps}bps on ${id}`);
-  }
-  return { ...primary, referenceMark1e18: reference.mark1e18, divergenceBps };
 }
 
 /**
@@ -173,10 +148,10 @@ if (import.meta.main) {
       `${s.padEnd(6)} ${st.verdict.padEnd(8)} ttl=${String(st.ttlSecs).padStart(4)}s` +
       ` age=${String(st.ageSecs).padStart(6)}s page=${st.page ? 'YES' : 'no '}`;
     try {
-      const agreed = await readAgreedMark(id);
+      const m = gate(raw, id);
       console.log(
-        `${head}  mark=${fmt(agreed.mark1e18).padStart(22)}` +
-          `  sigma=${agreed.sigmaPbps}pbps  conf=${raw.confidenceBps}bps  tierDiff=${agreed.divergenceBps}bps`,
+        `${head}  mark=${fmt(m.mark1e18).padStart(22)}` +
+          `  sigma=${m.sigmaPbps}pbps  conf=${raw.confidenceBps}bps`,
       );
     } catch (e) {
       // A rejection is the correct outcome, not a crash. Print it and carry on.

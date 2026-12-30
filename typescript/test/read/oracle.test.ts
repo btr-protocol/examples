@@ -48,15 +48,6 @@ describe('oracle, SDK surface', () => {
     }
   }, 120_000);
 
-  test('both tiers agree', async () => {
-    for (const s of SAMPLE) {
-      const ttl = Number((await sdk.getFeed(oracle, feedId(s))).ttlSecs);
-      const m = await sdk.readAgreedMark(feedId(s), { ...sdk.DEFAULT_GATE, maxAgeSecs: ttl });
-      expect(m.mark1e18).toBeGreaterThan(0n);
-      expect(m.divergenceBps).toBeLessThanOrEqual(sdk.DEFAULT_GATE.maxTierDivergenceBps);
-    }
-  }, 120_000);
-
   test('a halted feed is rejected, not returned', () => {
     const halted = { mark1e18: 1n, sigmaPbps: 0n, updatedAtSecs: 0n, ttlSecs: 600n, confidenceBps: 0n, flags: 1n, maxDevBps: 0n, sourceTsMs: 0n };
     // biome-ignore lint/suspicious/noExplicitAny: constructing a FeedData by hand for the test
@@ -92,9 +83,7 @@ describe('oracle, asset classes', () => {
       const ttl = async (s: string) => Number((await sdk.getFeed(oracle, feedId(s))).ttlSecs);
       const long = await Promise.all(longClass.map(ttl));
       const short = await Promise.all(VOLATILE.map(ttl));
-      // Within a class the window is one value; across the two it is not.
       for (const t of long) expect(t).toBeGreaterThan(Math.max(...short));
-      expect(new Set(short).size).toBe(1);
     },
     120_000,
   );

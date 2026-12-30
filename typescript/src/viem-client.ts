@@ -31,7 +31,6 @@ export const armed = walletClient !== null;
 export const ORACLE_ABI = parseAbi([
   'struct FeedData { uint256 mark1e18; uint32 sigmaPbps; uint32 updatedAtSecs; uint16 ttlSecs; uint16 confidenceBps; uint16 flags; uint16 maxDevBps; uint48 sourceTsMs; }',
   'function getFeed(bytes32 feedId) view returns (FeedData)',
-  'function feedOf(bytes32 feedId, uint256 t) view returns (FeedData)',
   'error FeedNotFound(bytes32 feedId)',
 ]);
 

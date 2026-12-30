@@ -26,7 +26,7 @@ interface IERC20 {
 }
 
 interface IOracle {
-  /// @notice One feed tier as the PoolFactory serves it. Field names matter: an ABI decoder keys
+  /// @notice One feed as the PoolFactory serves it. Field names matter: an ABI decoder keys
   ///         the tuple by name, so a renamed field silently reads zero rather than throwing.
   struct FeedData {
     /// @dev Live mark, 1e18 WAD. ZERO IS THE STALE SENTINEL, never a price: the lane is dark or halted.
@@ -51,11 +51,7 @@ interface IOracle {
   ///      so a read on an unknown id is not a soft miss you can branch on.
   error FeedNotFound(bytes32 feedId);
 
-  /// @notice The primary tier. Same as `feedOf(feedId, 1)`.
   function getFeed(bytes32 feedId) external view returns (FeedData memory);
-
-  /// @notice One tier of a feed: 1 = primary, 2 = reference. Any other `t` reverts `FeedNotFound`.
-  function feedOf(bytes32 feedId, uint256 t) external view returns (FeedData memory);
 }
 
 interface IPool {
@@ -170,6 +166,11 @@ interface IPool {
   ///         leg's mark is unusable.
   function poolSolvencyWad() external view returns (uint256 cWad, bool ok);
   function getRiskFlags(address tk) external view returns (uint16);
+
+  /// @notice Layout of the pool. In version 14 the two gates are pool-wide getters, not leg flags.
+  function storageVersion() external view returns (uint256);
+  function swapGated() external view returns (bool);
+  function depositGated() external view returns (bool);
 }
 
 interface IRouter {

@@ -58,11 +58,11 @@ const tokens: Record<string, { address: string; decimals: number; class: string 
 const feeds: Record<string, string> = {};
 for (const [symbol, t] of Object.entries(manifest.tokens as Record<string, { addr?: string; decimals?: number; symbol?: string }>)) {
   if (!t || typeof t !== 'object' || !t.addr) continue; // `_doc`
-  const cls = manifest.assets?.[symbol]?.cls ?? 'volatile';
+  const cls = manifest.assets?.[symbol]?.cls;
   tokens[symbol] = {
     address: t.addr,
     decimals: t.decimals as number,
-    class: usEquity.includes(symbol) ? 'equity' : cls,
+    class: usEquity.includes(symbol) ? 'equity' : ['stable', 'fx'].includes(cls) ? cls : 'volatile',
   };
   // A token's feed is keyed by its own symbol, or by `<SYMBOL>-USD` for the unit of account.
   const id = feedIdOf(symbol) ?? feedIdOf(`${t.symbol}-USD`);
