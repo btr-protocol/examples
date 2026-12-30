@@ -12,7 +12,7 @@
     "test:fork": "bun scripts/fork.ts"
   },
   "dependencies": {
-    "@btr-protocol/sdk": "github:btr-protocol/sdk#da14db393331f4d8c3b2361788fbfc679f166e67",
+    "@btr-protocol/sdk": "github:btr-protocol/sdk#b2387927b114ae2204f3c7879d88a00bfc6674c4",
     "viem": "^2.21.0"
   },
   "devDependencies": {

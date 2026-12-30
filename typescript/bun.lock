@@ -5,7 +5,7 @@
     "": {
       "name": "@btr-protocol/examples",
       "dependencies": {
-        "@btr-protocol/sdk": "github:btr-protocol/sdk#da14db393331f4d8c3b2361788fbfc679f166e67",
+        "@btr-protocol/sdk": "github:btr-protocol/sdk#b2387927b114ae2204f3c7879d88a00bfc6674c4",
         "viem": "^2.21.0",
       },
       "devDependencies": {
@@ -17,7 +17,7 @@
   "packages": {
     "@adraffy/ens-normalize": ["@adraffy/ens-normalize@1.11.1", "", {}, "sha512-nhCBV3quEgesuf7c7KYfperqSS14T8bYuvJ8PcLJp6znkZpFc0AuW4qBtr8eKVyPPe/8RSr7sglCWPU5eaxwKQ=="],
 
-    "@btr-protocol/sdk": ["@btr-protocol/sdk@github:btr-protocol/sdk#da14db3", { "dependencies": { "@noble/curves": "^2.3.0", "@noble/hashes": "^2.3.0" }, "bin": { "btr": "bin/btr.js", "btr-mcp": "bin/btr-mcp.js" } }, "btr-protocol-sdk-da14db3"],
+    "@btr-protocol/sdk": ["@btr-protocol/sdk@github:btr-protocol/sdk#b238792", { "dependencies": { "@noble/curves": "^2.3.0", "@noble/hashes": "^2.3.0" }, "bin": { "btr": "bin/btr.js", "btr-mcp": "bin/btr-mcp.js" } }, "btr-protocol-sdk-b238792", "sha512-gOpVIT2CbFWbrYqGc4PIfPsQmlb391yH9VhKoEb24DKucdxPzMsL+Qpb5G8H0Kjn7ZtbtlPgGg369h7vPcWbvA=="],
 
     "@noble/ciphers": ["@noble/ciphers@1.3.0", "", {}, "sha512-2I0gnIVPtfnMw9ee9h1dJG7tp81+8Ob3OJb3Mv37rx5L40/b0i7djjCVvGOVqc9AEIQyvyu1i6ypKdFw8R8gQw=="],
 
